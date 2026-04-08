@@ -2099,6 +2099,20 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
         }
     ).set_examples({LLAMA_EXAMPLE_PERPLEXITY}));
     add_opt(common_arg(
+        {"-bpb", "--bits-per-byte"},
+        "print bits-per-byte (BPB) alongside perplexity (tokenizer-agnostic compression metric)",
+        [](common_params & params) {
+            params.bits_per_byte = true;
+        }
+    ).set_examples({LLAMA_EXAMPLE_PERPLEXITY}));
+    add_opt(common_arg(
+        {"-cf", "--compression-factor"},
+        "print compression factor (8/BPB, higher is better) alongside perplexity",
+        [](common_params & params) {
+            params.compression_factor = true;
+        }
+    ).set_examples({LLAMA_EXAMPLE_PERPLEXITY}));
+    add_opt(common_arg(
         {"-dt", "--defrag-thold"}, "N",
         string_format("KV cache defragmentation threshold (DEPRECATED)"),
         [](common_params & params, const std::string & value) {

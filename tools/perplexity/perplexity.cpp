@@ -442,7 +442,16 @@ static results_perplexity perplexity_v2(llama_context * ctx, const common_params
 
 static results_perplexity perplexity(llama_context * ctx, const common_params & params, const int32_t n_ctx) {
     if (params.ppl_stride > 0) {
-        return perplexity_v2(ctx, params);
+        auto res = perplexity_v2(ctx, params);
+        if ((params.bits_per_byte || params.compression_factor) && !res.tokens.empty() && res.ppl_value > 0) {
+            const llama_vocab * vocab_v2 = llama_model_get_vocab(llama_get_model(ctx));
+            const size_t n_text_tokens_v2 = res.tokens.size() - (llama_vocab_get_add_bos(vocab_v2) ? 1 : 0);
+            const double nll_per_tok = std::log(res.ppl_value);
+            const double bpb = nll_per_tok / std::log(2.0) / ((double)params.prompt.size() / n_text_tokens_v2);
+            if (params.bits_per_byte)      { LOG_INF("BPB               = %.6lf\n", bpb); }
+            if (params.compression_factor) { LOG_INF("Compression factor = %.4lfx\n", 8.0 / bpb); }
+        }
+        return res;
     }
 
     // Download: https://huggingface.co/datasets/ggml-org/ci/resolve/main/wikitext-2-raw-v1.zip
@@ -653,6 +662,13 @@ static results_perplexity perplexity(llama_context * ctx, const common_params & 
         LOG_INF("Final estimate: PPL = %.4lf +/- %.5lf\n", ppl, nll2*ppl);
     } else {
         LOG_ERR("Unexpected negative standard deviation of log(prob)\n");
+    }
+
+    if ((params.bits_per_byte || params.compression_factor) && !params.prompt.empty()) {
+        const size_t n_text_tokens = tokens.size() - (add_bos ? 1 : 0);
+        const double bpb = nll / std::log(2.0) / ((double)params.prompt.size() / n_text_tokens);
+        if (params.bits_per_byte)      { LOG_INF("BPB               = %.6lf\n", bpb); }
+        if (params.compression_factor) { LOG_INF("Compression factor = %.4lfx\n", 8.0 / bpb); }
     }
 
     llama_batch_free(batch);

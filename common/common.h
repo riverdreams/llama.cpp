@@ -510,6 +510,9 @@ struct common_params {
 
     bool   kl_divergence    = false; // compute KL divergence
 
+    bool   bits_per_byte       = false; // print bits-per-byte alongside perplexity
+    bool   compression_factor  = false; // print compression factor (8/BPB) alongside perplexity
+
     bool check             = false; // check rather than generate results for llama-results
 
     bool usage             = false; // print usage
